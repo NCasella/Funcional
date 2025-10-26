@@ -50,7 +50,7 @@ zipWithT f t1 =foldT(\_ -> EmptyT)(\x fl fr t2 -> case t2 of
 
 
 -- c)========================================================================================
-recT::b->(a->Tree a->b->Tree a->b->b)->Tree a ->b
+recT::b->(a->b->Tree a->b->Tree a->b)->Tree a ->b
 recT empty node EmptyT =empty 
 recT empty node (NodeT a t1 t2) =node a t1 (recT empty node t1) t2 (recT empty node t2)
 
@@ -58,10 +58,5 @@ recT empty node (NodeT a t1 t2) =node a t1 (recT empty node t1) t2 (recT empty n
 insertT :: a -> Tree a -> Tree a
 insertT x=recT(NodeT a EmptyT EmptyT) (\a t1 r1 t2 r2-> if x<a then NodeT x r1 t2 else NodeT x t1 r2)
 
-caminoHasta :: Eq a => a -> Tree a -> [a]
-caminoHasta a=recT [] (\a tl rl tr rr -> )
 
-t =
-  NodeT 5
-    (NodeT 2 EmptyT (NodeT 3 EmptyT EmptyT))
-    (NodeT 8 (NodeT 7 EmptyT EmptyT) EmptyT)
+t =NodeT 5 (NodeT 2 EmptyT (NodeT 3 EmptyT EmptyT)) (NodeT 8 (NodeT 7 EmptyT EmptyT) EmptyT)

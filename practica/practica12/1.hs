@@ -23,10 +23,10 @@ evalExpA' = foldExpA id (+)(*)
 
 -- d) ===================================================================================
 
-recExpA::(Int -> b)->(ExpA -> b->ExpA -> b->b)->(ExpA -> b->ExpA -> b->b)->ExpA->b
+recExpA::(Int -> b)->(b->ExpA ->b->ExpA->b)->(b->ExpA->b->ExpA ->b)->ExpA ->b
 recExpA c s p (Cte n)=c n  
-recExpA c s p (Suma e1 e2)=s e1 (recExpA c s p e1) e2 (recExpA c s p e2)
-recExpA c s p (Prod e1 e2)=p e1 (recExpA c s p e1) e2 (recExpA c s p e2)
+recExpA c s p (Suma e1 e2)=s (recExpA c s p e1) e1 (recExpA c s p e2) e2
+recExpA c s p (Prod e1 e2)=p (recExpA c s p e1) e1 (recExpA c s p e2) e2
 
 -- e) ====================================================================================
 
