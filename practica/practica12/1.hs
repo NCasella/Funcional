@@ -31,8 +31,8 @@ recExpA c s p (Prod e1 e2)=p (recExpA c s p e1) e1 (recExpA c s p e2) e2
 -- e) ====================================================================================
 
 cantDeSumaCeros :: ExpA -> Int
-cantDeSumaCeros=snd . foldExpA (\n-> (n==0,0))(\(b1,n1) (b2,n2) -> (False ,n1+n2 + if b1 || b2 then 1 else 0))(\(b1,n1) (b2,n2) ->(False, n1+n2))
-
+--cantDeSumaCeros=snd . foldExpA (\n-> (n==0,0))(\(b1,n1) (b2,n2) -> (False ,n1+n2 + if b1 || b2 then 1 else 0))(\(b1,n1) (b2,n2) ->(False, n1+n2))
+cantDeSumaCeros= recExpA(\n->if n==0 then 1 else 0)(\resl l resr r -> if resl==1 ||resr==1 then 1 else 0)(\_ _ _ _->0)
 -----------------------------------------------------------------------------------------
 
 cantDeProdUnos:: ExpA->Int
