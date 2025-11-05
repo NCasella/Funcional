@@ -6,8 +6,8 @@ select :: (Record f v -> Bool) -> Table f v -> Table f v
 select f  = foldr (\record res -> if f record then record:res else res)[]
 
 --------------------------------------------------------------------------------
-project :: (Record f v-> Bool) -> Table f v -> Table f v
-project  f =foldr(\record res-> if f record then record:res else res)[]
+project :: (f-> Bool) -> Table f v -> Table f v
+project  f =foldr(\record res-> (filter (f.fst)record):res)[]
 
 ---------------------------------------------------------------------------------
 conjunct :: (a -> Bool) -> (a -> Bool) -> a -> Bool

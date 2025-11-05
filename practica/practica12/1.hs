@@ -38,4 +38,4 @@ cantDeSumaCeros= recExpA(\n->if n==0 then 1 else 0)(\resl l resr r -> if resl==1
 cantDeProdUnos:: ExpA->Int
 cantDeProdUnos = snd.foldExpA(\n->(n==1,0) )(\(b1,n1) (b2,n2) -> (False,n1+n2))(\(b1,n1)(b2,n2)-> (False,n1+n2+ if b1||b2 then 1 else 0))
 
-ex = Suma (Suma (Cte 0) (Prod (Cte 0) (Cte 3))) (Suma (Prod (Cte 0) (Cte 1)) (Cte 0))
+ex = Suma (Suma (Cte 0) (Prod (Cte 0) (Cte 3))) (Suma (Prod (Cte 0) (Cte 1)) (Cte 1))
