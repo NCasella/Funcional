@@ -1,4 +1,5 @@
-module Elf.Parser.Internal ( ParserErr (..) , withinBounds , sliceAt , readCString ) where
+module Elf.Parser.Internal ( ParserErr (..) , withinBounds , sliceAt , readCString
+  , phEntrySize , shEntrySize ) where
 
 import qualified Data.ByteString as BS
 import Data.Text (Text)
@@ -12,6 +13,12 @@ data ParserErr = TooShort Int | BadMagic | UnsupportedClass Word8 | UnsupportedD
   | SectionHeaderTableOutOfBounds| StringTableIndexOutOfBounds | SectionOutOfBounds Int
   | MalformedSectionName Int | SymbolTableLinkInvalid Int | MalformedSymbolName Int Int
   deriving (Eq, Show)
+
+phEntrySize :: Int
+phEntrySize = 56
+
+shEntrySize :: Int
+shEntrySize = 64
 
 withinBounds :: Int -> Word64 -> Word64 -> Bool
 withinBounds fileLen offset len = toInteger offset + toInteger len <= toInteger fileLen

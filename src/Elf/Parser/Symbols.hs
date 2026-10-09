@@ -7,7 +7,7 @@ data RawSymbolTable=RawSymbolTable{
     rawStValue:: Addr,
     rawStSize :: Word64,
     rawStInfo :: Word8,
-    rawStShndx:: Word16,
+    rawStShndx:: Word16
 }
 
 getRawSymbolTable::Get RawSymbolTable

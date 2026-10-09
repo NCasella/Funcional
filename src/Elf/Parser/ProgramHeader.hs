@@ -7,7 +7,7 @@ import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
 import Data.Word (Word32, Word64)
 
-import Elf.Parser.Internal (ParserErr (..), sliceAt, withinBounds)
+import Elf.Parser.Internal (ParserErr (..), phEntrySize, sliceAt, withinBounds)
 import Elf.Types
     ( Addr,
       ElfHeader(ehPhOff, ehPhNum),
@@ -15,9 +15,6 @@ import Elf.Types
       ProgramHeader(..),
       SegmentFlags(..),
       SegmentType(..) )
-
-phEntrySize :: Int
-phEntrySize = 56
 
 data RawProgramHeader = RawProgramHeader
   { rawPhType   :: Word32, 

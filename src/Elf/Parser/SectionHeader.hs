@@ -1,3 +1,5 @@
+{-# LANGUAGE OverloadedStrings #-}
+
 module Elf.Parser.SectionHeader (parseSectionHeaders) where
 
 import Control.Monad (replicateM, zipWithM)
@@ -5,13 +7,10 @@ import Data.Binary.Get (Get, getWord32le, getWord64le, runGet)
 import Data.Bits (testBit)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
-import Data.Word (Word32, Word64)
+import Data.Word (Word16, Word32, Word64)
 
-import Elf.Parser.Internal (ParserErr (..), readCString, sliceAt, withinBounds)
+import Elf.Parser.Internal (ParserErr (..), readCString, shEntrySize, sliceAt, withinBounds)
 import Elf.Types
-
-shEntrySize :: Int
-shEntrySize = 64
 
 data RawSectionHeader = RawSectionHeader{ 
   rawShName      :: Word32,
@@ -55,13 +54,20 @@ toSectionFlags flags = SectionFlags{
   shfExecInstr = testBit flags 2
   }
 
-resolveSectionName :: Int -> BS.ByteString -> Word32 -> Either ParserErr SectionName
-resolveSectionName idx strtabBytes offset =
-  maybe (Left (MalformedSectionName idx)) Right (readCString strtabBytes offset)
+shnUndef :: Word16
+shnUndef = 0
 
-toSectionHeader :: BS.ByteString -> BS.ByteString -> Int -> RawSectionHeader -> Either ParserErr SectionHeader
-toSectionHeader fileBytes strtabBytes idx raw =
-  mkSectionHeader <$> resolveSectionName idx strtabBytes (rawShName raw) <*> sectionContents
+shnXindex :: Word16
+shnXindex = 0xffff
+
+resolveSectionName :: Int -> Maybe BS.ByteString -> Word32 -> Either ParserErr SectionName
+resolveSectionName idx (Just nameBytes) offset =
+  maybe (Left (MalformedSectionName idx)) Right (readCString nameBytes offset)
+resolveSectionName _ Nothing _ = Right ""
+
+toSectionHeader :: BS.ByteString -> Maybe BS.ByteString -> Int -> RawSectionHeader -> Either ParserErr SectionHeader
+toSectionHeader fileBytes nameTable idx raw =
+  mkSectionHeader <$> resolveSectionName idx nameTable (rawShName raw) <*> sectionContents
   where
     sectionType = toSectionType (rawShType raw)
     sectionContents
@@ -86,16 +92,18 @@ parseSectionHeaders :: ElfHeader -> BS.ByteString -> Either ParserErr [SectionHe
 parseSectionHeaders hdr fileBytes
   | ehShNum hdr == 0 && ehShOff hdr == 0 = Right []
   | ehShNum hdr == 0 = Left ExtendedSectionNumberingUnsupported
+  | ehShStrNdx hdr == shnXindex = Left ExtendedSectionNumberingUnsupported
   | not (withinBounds (BS.length fileBytes) (ehShOff hdr) tableSize) = Left SectionHeaderTableOutOfBounds
   | fromIntegral (ehShStrNdx hdr) >= length rawHeaders = Left StringTableIndexOutOfBounds
-  | otherwise = strtabBytes >>= \strtab -> zipWithM (toSectionHeader fileBytes strtab) [0 ..] rawHeaders
+  | otherwise = nameTable >>= \names -> zipWithM (toSectionHeader fileBytes names) [0 ..] rawHeaders
   where
     shCount      = fromIntegral (ehShNum hdr)
     tableSize    = fromIntegral (ehShNum hdr) * fromIntegral shEntrySize
     tableBytes   = sliceAt fileBytes (ehShOff hdr) tableSize
     rawHeaders   = runGet (replicateM shCount getRawSectionHeader) (BSL.fromStrict tableBytes)
     strtabHeader = rawHeaders !! fromIntegral (ehShStrNdx hdr)
-    strtabBytes
+    nameTable
+      | ehShStrNdx hdr == shnUndef = Right Nothing
       | not (withinBounds (BS.length fileBytes) (rawShOffset strtabHeader) (rawShSize strtabHeader)) =
           Left (SectionOutOfBounds (fromIntegral (ehShStrNdx hdr)))
-      | otherwise = Right (sliceAt fileBytes (rawShOffset strtabHeader) (rawShSize strtabHeader))
+      | otherwise = Right (Just (sliceAt fileBytes (rawShOffset strtabHeader) (rawShSize strtabHeader)))
