@@ -3,7 +3,7 @@ module Elf.Parser.Overlay (detectOverlay) where
 import qualified Data.ByteString as BS
 import Data.Word (Word16)
 
-import Elf.Parser.Internal (phEntrySize, shEntrySize, sliceAt)
+import Elf.Parser.Internal (headerSize, phEntrySize, shEntrySize, sliceAt)
 import Elf.Types
 
 segmentEnd :: ProgramHeader -> Integer
@@ -20,7 +20,8 @@ tableEnd offset count entrySize
   | otherwise = toInteger offset + toInteger count * toInteger entrySize
 
 mappedEnd :: ElfHeader -> [ProgramHeader] -> [SectionHeader] -> Integer
-mappedEnd hdr phs shs = maximum (0 : tableEnds <> map segmentEnd phs <> map sectionEnd shs)
+mappedEnd hdr phs shs =
+  maximum (toInteger headerSize : tableEnds <> map segmentEnd phs <> map sectionEnd shs)
   where
     tableEnds =
       [ tableEnd (ehPhOff hdr) (ehPhNum hdr) phEntrySize

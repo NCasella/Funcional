@@ -7,9 +7,10 @@ import Data.Binary.Get (Get, getWord32le, getWord64le, runGet)
 import Data.Bits (testBit)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
-import Data.Word (Word16, Word32, Word64)
+import Data.Word (Word32, Word64)
 
-import Elf.Parser.Internal (ParserErr (..), readCString, shEntrySize, sliceAt, withinBounds)
+import Elf.Parser.Internal (ParserErr (..), readCString, shEntrySize, shnUndef, shnXindex, sliceAt,
+  withinBounds)
 import Elf.Types
 
 data RawSectionHeader = RawSectionHeader{ 
@@ -53,12 +54,6 @@ toSectionFlags flags = SectionFlags{
   shfAlloc     = testBit flags 1,
   shfExecInstr = testBit flags 2
   }
-
-shnUndef :: Word16
-shnUndef = 0
-
-shnXindex :: Word16
-shnXindex = 0xffff
 
 resolveSectionName :: Int -> Maybe BS.ByteString -> Word32 -> Either ParserErr SectionName
 resolveSectionName idx (Just nameBytes) offset =

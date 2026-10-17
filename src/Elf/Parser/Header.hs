@@ -5,11 +5,8 @@ import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
 import Data.Word (Word16, Word32, Word8)
 
-import Elf.Parser.Internal (ParserErr (..))
+import Elf.Parser.Internal (ParserErr (..), headerSize)
 import Elf.Types
-
-headerSize :: Int
-headerSize = 64
 
 elfMagic :: BS.ByteString
 elfMagic = BS.pack [0x7f, 0x45, 0x4c, 0x46]

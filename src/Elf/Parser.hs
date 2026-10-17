@@ -21,7 +21,7 @@ toElfFile fileBytes hdr shs phs syms = ElfFile{
   sectHeaders = shs,
   dynEntries  = parseDynamicEntries phs,
   symbols     = syms,
-  strings     = extractStrings shs overlayInfo,
+  strings     = extractStrings hdr shs overlayInfo,
   overlay     = overlayInfo
   }
   where

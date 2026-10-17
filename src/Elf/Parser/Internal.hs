@@ -1,10 +1,10 @@
 module Elf.Parser.Internal ( ParserErr (..) , withinBounds , sliceAt , readCString
-  , phEntrySize , shEntrySize ) where
+  , headerSize , phEntrySize , shEntrySize , shnUndef , shnXindex ) where
 
 import qualified Data.ByteString as BS
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8')
-import Data.Word (Word32, Word64, Word8)
+import Data.Word (Word16, Word32, Word64, Word8)
 
 import Elf.Types (Offset)
 
@@ -13,6 +13,15 @@ data ParserErr = TooShort Int | BadMagic | UnsupportedClass Word8 | UnsupportedD
   | SectionHeaderTableOutOfBounds| StringTableIndexOutOfBounds | SectionOutOfBounds Int
   | MalformedSectionName Int | SymbolTableLinkInvalid Int | MalformedSymbolName Int Int
   deriving (Eq, Show)
+
+shnUndef :: Word16
+shnUndef = 0
+
+shnXindex :: Word16
+shnXindex = 0xffff
+
+headerSize :: Int
+headerSize = 64
 
 phEntrySize :: Int
 phEntrySize = 56
