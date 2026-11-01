@@ -32,7 +32,3 @@ parseElf fileBytes = do
   header<-parseHeader fileBytes
   sectionHeaders <- parseSectionHeaders header fileBytes 
   toElfFile fileBytes header  sectionHeaders <$> parseProgramHeaders header fileBytes <*>parseSymbols sectionHeaders
-
-  --parseHeader fileBytes >>= \hdr ->
-  --  parseSectionHeaders hdr fileBytes >>= \shs ->
-  --    toElfFile fileBytes hdr shs <$> parseProgramHeaders hdr fileBytes <*> parseSymbols shs

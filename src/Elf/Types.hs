@@ -104,11 +104,11 @@ data Symbol = Symbol{
   symIsDynamic :: Bool     
   } deriving (Eq, Show)
 
-data OverlayInfo = OverlayInfo{ 
+data OverlayInfo = OverlayInfo{
   overlayOffset   :: Offset, 
   overlaySize     :: Word64, 
   overlayContents :: ByteString
-  } deriving (Eq, Show)
+  } deriving (Eq, Ord, Show)
 
 data ElfFile = ElfFile{
   elfHeader   :: ElfHeader,
