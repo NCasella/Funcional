@@ -1,6 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 module Elf.Dump (Row (..), Table (..), dumpTables, renderTables) where
 
+import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Numeric (showHex)
@@ -16,7 +17,8 @@ dumpTables elf =
   [ headerTable (elfHeader elf), 
   Table { tableTitle = "Program Headers", tableRows = (zipWith segmentRow [0 .. ] (progHeaders elf)) }, 
   Table { tableTitle = "Section Headers", tableRows = (zipWith sectionRow [0 .. ] (sectHeaders elf)) }, 
-  Table { tableTitle = "Dynamic", tableRows = (zipWith dynamicRow [0 .. ] (dynEntries elf)) }
+  Table { tableTitle = "Dynamic", tableRows = (zipWith dynamicRow [0 .. ] (dynEntries elf)) },
+  Table { tableTitle = "Overlay", tableRows = map overlayRow (maybeToList (overlay elf)) }
   ]
 
 headerTable :: ElfHeader -> Table
@@ -47,7 +49,16 @@ sectionRow index sh = Row (Just (AtSection index)) $ indexed index
 
 dynamicRow:: Int -> DynamicEntry -> Row
 dynamicRow index entry = Row (Just (AtDynEntry index)) $
-  indexed index [keyValue (tshow (dynTag entry)) (hex (dynVal entry))]
+  indexed index [keyValue (tshow (dynTag entry)) (renderDynamicValue (dynVal entry))]
+
+renderDynamicValue :: DynamicValue -> Text
+renderDynamicValue (DynNumber value)      = hex value
+renderDynamicValue (DynString text)       = text
+renderDynamicValue (DynUnresolved offset) = hex offset <> " (unresolved string)"
+
+overlayRow :: OverlayInfo -> Row
+overlayRow info = Row (Just AtOverlay) $
+  T.intercalate ", " [keyValue "offset" (hex (overlayOffset info)), keyValue "size" (hex (overlaySize info))]
 
 segmentFlagLetters ::SegmentFlags -> Text
 segmentFlagLetters flags = flagLetters [(segReadable flags, 'R'), (segWritable flags, 'W'), (segExecutable flags, 'X')]

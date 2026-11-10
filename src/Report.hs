@@ -4,6 +4,7 @@ module Report (renderReport, annotationsAt) where
 
 import Data.Text (Text)
 import qualified Data.Text as T
+import Numeric (showHex)
 
 import Elf.Dump (dumpTables, renderTables)
 import Elf.Types
@@ -16,4 +17,6 @@ annotationsAt :: [Indicator] -> Locus -> [Text]
 annotationsAt indicators locus = [ describeIndicator kind | Indicator indicatorLocus kind <- indicators, indicatorLocus == locus ]
 
 describeIndicator :: IndicatorKind -> Text
-describeIndicator = T.pack . show
+describeIndicator (Overlay info) =
+  "Overlay of " <> T.pack (show (overlaySize info)) <> " bytes at 0x" <> T.pack (showHex (overlayOffset info) "")
+describeIndicator kind = T.pack (show kind)

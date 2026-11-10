@@ -3,7 +3,7 @@ module Elf.Types( Addr, Offset, SectionName, Locus (..), ElfType (..), ElfHeader
   ,SegmentType (..), SegmentFlags (..)
   ,ProgramHeader (..),SectionType (..), 
   SectionFlags (..), SectionHeader (..), DynamicTag (..), DynamicEntry (..)
-  ,SymbolBinding (..), SymbolType (..), 
+  ,SymbolBinding (..), SymbolType (..), DynamicValue(..),
   Symbol (..), OverlayInfo (..), ElfFile (..)) where
 
 import Data.ByteString (ByteString)
@@ -16,7 +16,7 @@ type SectionName = Text
 
 
 data Locus= AtSegment Int | AtSection Int | AtDynEntry Int  
-  | AtHeader | AtOverlay| AtRuntime deriving (Eq, Ord, Show)
+  | AtHeader | AtOverlay deriving (Eq, Ord, Show)
 
 data ElfType = ET_NONE | ET_REL | ET_EXEC | ET_DYN | ET_CORE | ET_OTHER Word16 deriving (Eq, Show)
 
@@ -87,8 +87,10 @@ data DynamicTag = DT_NULL | DT_NEEDED | DT_RPATH | DT_RUNPATH | DT_TEXTREL
 
 data DynamicEntry = DynamicEntry{ 
   dynTag :: DynamicTag, 
-  dynVal :: Word64
+  dynVal :: DynamicValue
   } deriving (Eq, Show)
+
+data DynamicValue = DynNumber Word64 | DynString Text | DynUnresolved Word64 deriving (Eq,Show)
 
 data SymbolBinding = STB_LOCAL | STB_GLOBAL | STB_WEAK | STB_OTHER Word8 deriving (Eq, Show)
 
