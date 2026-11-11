@@ -9,7 +9,7 @@ import Data.Text (Text)
 import qualified Data.Text.IO as TIO
 import Data.Bifunctor (first)
 import Data.Functor ((<&>))
-import Elf.Parser (     parseElf)
+import Elf.Parser (parseElf)
 import Indicators.Static (extractIndicators)
 import Report (renderReport)
 
@@ -22,18 +22,18 @@ optionsParser = ArgOptions <$> argument str (metavar "FILE")
 
 main :: IO()
 main = do 
-   opts <- execParser (info (optionsParser <**> helper) (fullDesc <> progDesc "Static triage of an ELF64 binary"))
+   opts <- execParser (info (optionsParser <**> helper) (fullDesc <> progDesc "Static analysis of an ELF64 binary"))
    readResult <- try (BS.readFile (filePath opts))
    either reportFailure TIO.putStr (analyseReadResult readResult)
 
 analyseReadResult :: Either IOException BS.ByteString -> Either CliError Text
-analyseReadResult readResult = let report elf=renderReport elf (extractIndicators elf) in
-    first Unreadable readResult >>= first Unparseable . parseElf<&> report
+analyseReadResult readResult = first Unreadable readResult >>= first Unparseable . parseElf<&> report
+    where report elf=renderReport elf (extractIndicators elf) 
 
 
 reportFailure::CliError -> IO()
 reportFailure cliError = do 
-    hPutStrLn stderr ("elf-audit: " <> show cliError)
+    hPutStrLn stderr ("Error: " <> show cliError)
     exitWith (mapExitCode cliError)
 
 mapExitCode::CliError -> ExitCode

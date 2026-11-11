@@ -12,19 +12,19 @@ elfMagic :: BS.ByteString
 elfMagic = BS.pack [0x7f, 0x45, 0x4c, 0x46]
 
 data RawHeader = RawHeader{ 
-  rawMagic    :: BS.ByteString,
-  rawClass    :: Word8,
-  rawData     :: Word8,
-  rawOsAbi    :: Word8,
-  rawType     :: Word16,
-  rawMachine  :: Word16,
-  rawVersion  :: Word32,
-  rawEntry    :: Addr,
-  rawPhOff    :: Offset,
-  rawShOff    :: Offset,
-  rawFlags    :: Word32,
-  rawPhNum    :: Word16,
-  rawShNum    :: Word16,
+  rawMagic :: BS.ByteString,
+  rawClass :: Word8,
+  rawData :: Word8,
+  rawOsAbi:: Word8,
+  rawType :: Word16,
+  rawMachine :: Word16,
+  rawVersion :: Word32,
+  rawEntry :: Addr,
+  rawPhOff :: Offset,
+  rawShOff :: Offset,
+  rawFlags  :: Word32,
+  rawPhNum :: Word16,
+  rawShNum :: Word16,
   rawShStrNdx :: Word16
   }
 
@@ -34,9 +34,9 @@ getRawHeader =
     <$> getByteString 4   -- magic
     <*> getWord8          -- class
     <*> getWord8          -- data
-    <*  getWord8          -- ei_version (discarded)
+    <*  getWord8          -- ei_version 
     <*> getWord8          -- osabi
-    <*  getWord8          -- ei_abiversion (discarded)
+    <*  getWord8          -- ei_abiversion 
     <*  skip 7            -- ei_pad
     <*> getWord16le       -- e_type
     <*> getWord16le       -- e_machine
@@ -45,10 +45,10 @@ getRawHeader =
     <*> getWord64le       -- e_phoff
     <*> getWord64le       -- e_shoff
     <*> getWord32le       -- e_flags
-    <*  getWord16le       -- e_ehsize (discarded)
-    <*  getWord16le       -- e_phentsize (discarded)
+    <*  getWord16le       -- e_ehsize 
+    <*  getWord16le       -- e_phentsize 
     <*> getWord16le       -- e_phnum
-    <*  getWord16le       -- e_shentsize (discarded)
+    <*  getWord16le       -- e_shentsize 
     <*> getWord16le       -- e_shnum
     <*> getWord16le       -- e_shstrndx
 

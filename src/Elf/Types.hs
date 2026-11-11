@@ -22,16 +22,16 @@ data ElfType = ET_NONE | ET_REL | ET_EXEC | ET_DYN | ET_CORE | ET_OTHER Word16 d
 
 data ElfHeader = ElfHeader{ 
   ehType  :: ElfType,
-  ehMachine  :: Word16,
-  ehVersion  :: Word32,
-  ehEntry    :: Addr,
-  ehPhOff    :: Offset,
-  ehShOff    :: Offset,
-  ehFlags    :: Word32,
-  ehPhNum    :: Word16,
-  ehShNum    :: Word16,
+  ehMachine :: Word16,
+  ehVersion :: Word32,
+  ehEntry :: Addr,
+  ehPhOff :: Offset,
+  ehShOff :: Offset,
+  ehFlags :: Word32,
+  ehPhNum :: Word16,
+  ehShNum :: Word16,
   ehShStrNdx :: Word16,
-  ehOsAbi    :: Word8   
+  ehOsAbi  :: Word8   
   }deriving (Eq, Show)
 
 data SegmentType = PT_NULL | PT_LOAD | PT_DYNAMIC | PT_INTERP | PT_NOTE 
@@ -118,6 +118,5 @@ data ElfFile = ElfFile{
   sectHeaders :: [SectionHeader],
   dynEntries :: [DynamicEntry],
   symbols :: [Symbol],
-  strings :: [(Locus, Text)],
   overlay :: Maybe OverlayInfo
   } deriving (Eq, Show)

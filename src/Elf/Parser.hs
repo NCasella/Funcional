@@ -1,6 +1,6 @@
 module Elf.Parser ( ParserErr (..) , parseHeader , parseProgramHeaders ,
   parseSectionHeaders , parseDynamicEntries , parseSymbols , detectOverlay ,
-  extractStrings , parseElf ) where
+  parseElf ) where
 
 import qualified Data.ByteString as BS
 
@@ -10,7 +10,6 @@ import Elf.Parser.Internal (ParserErr (..))
 import Elf.Parser.Overlay (detectOverlay)
 import Elf.Parser.ProgramHeader (parseProgramHeaders)
 import Elf.Parser.SectionHeader (parseSectionHeaders)
-import Elf.Parser.Strings (extractStrings)
 import Elf.Parser.Symbol (parseSymbols)
 import Elf.Types
 
@@ -21,14 +20,11 @@ toElfFile fileBytes hdr shs phs syms = ElfFile{
   sectHeaders = shs,
   dynEntries  = parseDynamicEntries phs,
   symbols     = syms,
-  strings     = extractStrings hdr shs overlayInfo,
-  overlay     = overlayInfo
+  overlay     = detectOverlay hdr phs shs fileBytes
   }
-  where
-    overlayInfo = detectOverlay hdr phs shs fileBytes
 
 parseElf :: BS.ByteString -> Either ParserErr ElfFile
 parseElf fileBytes = do
   header<-parseHeader fileBytes
-  sectionHeaders <- parseSectionHeaders header fileBytes 
+  sectionHeaders <- parseSectionHeaders header fileBytes
   toElfFile fileBytes header  sectionHeaders <$> parseProgramHeaders header fileBytes <*>parseSymbols sectionHeaders

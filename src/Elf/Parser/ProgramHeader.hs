@@ -17,14 +17,14 @@ import Elf.Types
       SegmentType(..) )
 
 data RawProgramHeader = RawProgramHeader
-  { rawPhType   :: Word32, 
-  rawPhFlags  :: Word32, 
-  rawPhOffset :: Offset, 
-  rawPhVAddr  :: Addr, 
-  rawPhPAddr  :: Addr, 
-  rawPhFileSz :: Word64, 
-  rawPhMemSz  :: Word64, 
-  rawPhAlign  :: Word64
+  { rawPhType :: Word32, 
+  rawPhFlags :: Word32, 
+  rawPhOffset:: Offset, 
+  rawPhVAddr :: Addr, 
+  rawPhPAddr :: Addr, 
+  rawPhFileSz:: Word64, 
+  rawPhMemSz :: Word64, 
+  rawPhAlign :: Word64
   }
 
 getRawProgramHeader :: Get RawProgramHeader
@@ -55,14 +55,14 @@ toProgramHeader :: BS.ByteString -> Int -> RawProgramHeader -> Either ParserErr 
 toProgramHeader fileBytes idx raw
   | not (withinBounds (BS.length fileBytes) (rawPhOffset raw) (rawPhFileSz raw)) = Left (SegmentOutOfBounds idx)
   | otherwise = Right ProgramHeader{ 
-      phType     = toSegmentType (rawPhType raw), 
-      phFlags    = toSegmentFlags (rawPhFlags raw), 
-      phOffset   = rawPhOffset raw, 
-      phVAddr    = rawPhVAddr raw, 
-      phPAddr    = rawPhPAddr raw, 
-      phFileSz   = rawPhFileSz raw, 
-      phMemSz    = rawPhMemSz raw, 
-      phAlign    = rawPhAlign raw, 
+      phType = toSegmentType (rawPhType raw), 
+      phFlags = toSegmentFlags (rawPhFlags raw), 
+      phOffset = rawPhOffset raw, 
+      phVAddr  = rawPhVAddr raw, 
+      phPAddr = rawPhPAddr raw, 
+      phFileSz = rawPhFileSz raw, 
+      phMemSz = rawPhMemSz raw, 
+      phAlign = rawPhAlign raw, 
       phContents = sliceAt fileBytes (rawPhOffset raw) (rawPhFileSz raw)
       }
 
@@ -71,7 +71,7 @@ parseProgramHeaders hdr fileBytes
   | not (withinBounds (BS.length fileBytes) (ehPhOff hdr) tableSize) = Left ProgramHeaderTableOutOfBounds
   | otherwise = zipWithM (toProgramHeader fileBytes) [0 ..] rawHeaders
   where
-    phCount    = fromIntegral (ehPhNum hdr)
-    tableSize  = fromIntegral (ehPhNum hdr) * fromIntegral phEntrySize
+    phCount = fromIntegral (ehPhNum hdr)
+    tableSize = fromIntegral (ehPhNum hdr) * fromIntegral phEntrySize
     tableBytes = sliceAt fileBytes (ehPhOff hdr) tableSize
     rawHeaders = runGet (replicateM phCount getRawProgramHeader) (BSL.fromStrict tableBytes)
