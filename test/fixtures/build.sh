@@ -31,6 +31,9 @@ open(target, "wb").write(sealed)
 EOF
 }
 
+# -- baseline: an ordinary dynamically-linked PIE that trips no indicator.
+gcc -o "$out/baseline.out" "$here/baseline.c"
+
 # -- SegmentWX: selfmod rewrites its own RWX code (exit 42); combo reuses it with
 #    e_entry redirected out of every mapped region to also trip EntryNotInExecLoad.
 gcc -nostdlib -static -Wl,-N -o "$out/selfmod.out" "$here/selfmod.c"
