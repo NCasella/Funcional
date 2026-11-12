@@ -14,14 +14,14 @@ import Elf.Parser.Internal (ParserErr (..), readCString, shEntrySize, shnUndef, 
 import Elf.Types
 
 data RawSectionHeader = RawSectionHeader{ 
-  rawShName      :: Word32,
-  rawShType      :: Word32,
-  rawShFlags     :: Word64,
-  rawShAddr      :: Addr,
-  rawShOffset    :: Offset,
-  rawShSize      :: Word64,
-  rawShLink      :: Word32,
-  rawShInfo      :: Word32,
+  rawShName  :: Word32,
+  rawShType  :: Word32,
+  rawShFlags :: Word64,
+  rawShAddr :: Addr,
+  rawShOffset :: Offset,
+  rawShSize :: Word64,
+  rawShLink :: Word32,
+  rawShInfo :: Word32,
   rawShAddralign :: Word64,
   rawShEntsize   :: Word64
   }

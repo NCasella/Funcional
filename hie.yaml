@@ -1,0 +1,10 @@
+cradle:
+  multi:
+    - path: "./"
+      config: { cradle: { direct: { arguments: [] } } }
+    - path: "./src"
+      config: { cradle: { cabal: { component: "lib:elf-audit" } } }
+    - path: "./Main.hs"
+      config: { cradle: { cabal: { component: "exe:elf-audit" } } }
+    - path: "./test"
+      config: { cradle: { cabal: { component: "test:elf-audit-test" } } }

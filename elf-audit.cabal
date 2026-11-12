@@ -1,0 +1,67 @@
+cabal-version:      2.4
+name:   elf-audit
+version:    0.1.0.0
+synopsis:   readelf that explains itself -- static ELF triage tool
+build-type: Simple
+license:   NONE
+
+common warnings
+  ghc-options: -Wall -Wincomplete-patterns -Werror
+  default-language:   Haskell2010
+
+library
+  import:  warnings
+  hs-source-dirs:      src
+  exposed-modules:
+      Elf.Types
+    , Elf.Parser
+    , Elf.Parser.Internal
+    , Elf.Parser.Header
+    , Elf.Parser.ProgramHeader
+    , Elf.Parser.SectionHeader
+    , Elf.Parser.Dynamic
+    , Elf.Parser.Symbol
+    , Elf.Parser.Overlay
+    , Elf.Dump
+    , Indicators.Types
+    , Indicators.Static
+    , Report
+  build-depends:
+      base >=4 && <5
+    , bytestring
+    , text
+    , binary
+
+executable elf-audit
+  import:    warnings
+  hs-source-dirs:      .
+  main-is:  Main.hs
+  build-depends:
+      base
+    , elf-audit
+    , optparse-applicative
+    , bytestring
+    , text
+
+test-suite elf-audit-test
+  import:warnings
+  type:  exitcode-stdio-1.0
+  hs-source-dirs:test
+  main-is: Spec.hs
+  other-modules:
+      Fixtures
+    , Elf.ParserSpec
+    , Elf.DumpSpec
+    , Indicators.StaticSpec
+    , ReportSpec
+  build-depends:
+      base
+    , elf-audit
+    , binary
+    , bytestring
+    , directory
+    , process
+    , tasty
+    , tasty-quickcheck
+    , text
+    , tasty-hunit

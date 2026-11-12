@@ -2,21 +2,32 @@
 module ReportSpec (tests) where
 
 import qualified Data.ByteString as BS
+import Data.List (nub)
+import Data.Maybe (isNothing)
 import qualified Data.Text as T
 import Test.Tasty (TestTree, testGroup)
-import Test.Tasty.HUnit (Assertion, assertFailure, testCase, (@?=))
+import Test.Tasty.HUnit (testCase, (@?=))
 
 import Elf.Dump (Row (..), Table (..), dumpTables, renderTables)
-import Elf.Parser (parseElf)
 import Elf.Types
+import Fixtures (craftedFixtures, withFixtureElf)
+import Indicators.Static (extractIndicators)
 import Indicators.Types
 import Report (annotationsAt, renderReport)
 
-fixtureBinary :: FilePath
-fixtureBinary = "test/fixtures/tiny"
-
 tests :: TestTree
-tests = testGroup "Report" [ annotationsAtTests, renderReportTests ]
+tests = testGroup "Report" [ annotationsAtTests, renderReportTests, fixtureCorpusTests ]
+
+fixtureCorpusTests :: TestTree
+fixtureCorpusTests = testGroup "renderReport over the crafted fixture corpus" (map checkEveryLocusAnnotated craftedFixtures)
+
+checkEveryLocusAnnotated :: String -> TestTree
+checkEveryLocusAnnotated name = testCase (name <> " annotates exactly one existing row per indicator locus") $
+  withFixtureElf name $ \elf ->
+    let indicators = extractIndicators elf
+        loci = nub [ locus | Indicator locus _ <- indicators ]
+    in (filter (isNothing . (`rowAt` elf)) loci, length (changedLines (plainDump elf) (renderReport elf indicators)))
+         @?= ([], length loci)
 
 annotationsAtTests :: TestTree
 annotationsAtTests = testGroup "annotationsAt"
@@ -37,20 +48,31 @@ annotationsAtTests = testGroup "annotationsAt"
   , testCase "never gives an empty annotation" $
       any T.null (annotationsAt [writableExecutableAt 0, Indicator (AtSegment 0) (EntryNotInExecLoad 0x10)] (AtSegment 0))
         @?= False
+
+  , testCase "describes an overlay without reproducing its bytes" $
+      map ((< payloadSize) . T.length) (annotationsAt [Indicator AtOverlay (Overlay largePayload)] AtOverlay)
+        @?= [True]
   ]
+
+payloadSize :: Int
+payloadSize = 4096
+
+largePayload :: OverlayInfo
+largePayload = OverlayInfo
+  { overlayOffset = 0x5000, overlaySize = fromIntegral payloadSize, overlayContents = BS.replicate payloadSize 0xaa }
 
 renderReportTests :: TestTree
 renderReportTests = testGroup "renderReport"
   [ testCase "is the plain dump when there are no indicators" $
-      withFixtureElf $ \elf -> renderReport elf [] @?= plainDump elf
+      withFixtureElf "baseline" $ \elf -> renderReport elf [] @?= plainDump elf
 
   , testCase "changes exactly one line of the dump for one indicator" $
-      withFixtureElf $ \elf ->
+      withFixtureElf "baseline" $ \elf ->
         length (changedLines (plainDump elf) (renderReport elf [writableExecutableAt 3])) @?= 1
 
   , testCase "annotates the row the indicator's locus names" $
-      withFixtureElf $ \elf ->
-        fmap (\row -> all (T.isInfixOf (rowText row)) (changedLines (plainDump elf) (renderReport elf [writableExecutableAt 3])))
+      withFixtureElf "baseline" $ \elf ->
+        fmap (\row -> all (\line -> all (`T.isInfixOf` line) (rowCells row)) (changedLines (plainDump elf) (renderReport elf [writableExecutableAt 3])))
           (rowAt (AtSegment 3) elf)
           @?= Just True
   ]
@@ -72,8 +94,3 @@ rowAt :: Locus -> ElfFile -> Maybe Row
 rowAt locus elf = case filter ((== Just locus) . rowLocus) (concatMap tableRows (dumpTables elf)) of
   row : _ -> Just row
   []      -> Nothing
-
-withFixtureElf :: (ElfFile -> Assertion) -> Assertion
-withFixtureElf check = do
-  bytes <- BS.readFile fixtureBinary
-  either (\err -> assertFailure ("expected Right, got Left " <> show err)) check (parseElf bytes)
