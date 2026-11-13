@@ -2,11 +2,10 @@
 module Elf.Dump (Row (..), Table (..), dumpTables, renderTables) where
 
 import qualified Data.ByteString as BS
-import Data.List (find, transpose)
+import Data.List (find, transpose, (!?))
 import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import qualified Data.Text as T
-import Data.Word (Word16, Word8)
 import Numeric (showHex)
 
 import Elf.Types
@@ -22,8 +21,8 @@ dumpTables elf =
  "flags"], tableRows = (zipWith segmentRow [0 .. ] (progHeaders elf)) },
   Table { tableTitle = "Section Headers", tableColumns = ["#", "name", "type", "addr", "offset", "size", "flags"], tableRows = (zipWith sectionRow [0 .. ] (sectHeaders elf)) },
   Table { tableTitle = "Dynamic", tableColumns = ["#", "tag", "value"], tableRows = (zipWith dynamicRow [0 .. ] (dynEntries elf)) },
-  symbolTable "Dynamic Symbols" (filter symIsDynamic (symbols elf)),
-  symbolTable "Symbols" (filter (not . symIsDynamic) (symbols elf)),
+  symbolTable "Dynamic Symbols" (sectHeaders elf) (filter symIsDynamic (symbols elf)),
+  symbolTable "Symbols" (sectHeaders elf) (filter (not . symIsDynamic) (symbols elf)),
   Table { tableTitle = "Overlay", tableColumns = ["offset", "size"], tableRows = (map overlayRow (maybeToList (overlay elf))) }
   ]
 
@@ -37,16 +36,16 @@ headerTable hdr phs = Table { tableTitle = "ELF Header", tableColumns = [], tabl
  Row { rowLocus = Nothing, rowCells = ["Section headers", tableLocation (ehShNum hdr) (ehShOff hdr)] }] }
   where tableLocation count offset = tshow count <> " at offset " <> hex offset
 
-machineName :: Word16 -> Text
-machineName 0x3e = "x86-64"
-machineName 0xb7 = "AArch64"
-machineName 0xf3 = "RISC-V"
-machineName other = hex other
+machineName :: MachineType -> Text
+machineName EM_X86_64 = "x86-64"
+machineName EM_AARCH64 = "AArch64"
+machineName EM_RISCV = "RISC-V"
+machineName (EM_OTHER other) = hex other
 
-osAbiName :: Word8 -> Text
-osAbiName 0 = "System V"
-osAbiName 3 = "GNU/Linux"
-osAbiName other = hex other
+osAbiName :: OSAbiIdentifier -> Text
+osAbiName ELFOSABI_SYSV = "System V"
+osAbiName ELFOSABI_GNU = "GNU/Linux"
+osAbiName (ELFOSABI_OTHER other) = hex other
 
 interpreterPath :: [ProgramHeader] -> Text
 interpreterPath phs = maybe "(none)" (printableText . BS.takeWhile (/= 0) . phContents) (find ((== PT_INTERP) . phType) phs)
@@ -68,29 +67,33 @@ sectionRow index sh = Row { rowLocus = (Just (AtSection index)), rowCells = [tsh
  hex (shOffset sh), hex (shSize sh),
  sectionFlagLetters (shFlags sh)] }
 
-symbolTable :: Text -> [Symbol] -> Table
-symbolTable title syms = Table { tableTitle = title, tableColumns = ["#", "name", "type", "bind", "value", "size", "section"], tableRows = (zipWith symbolRow [0 .. ] syms) } 
+symbolTable :: Text -> [SectionHeader] -> [Symbol] -> Table
+symbolTable title sections syms = Table { tableTitle = title, tableColumns = ["#", "name", "type", "bind", "value", "size", "section"], tableRows = (zipWith (symbolRow sections) [0 .. ] syms) }
 
-symbolRow :: Int -> Symbol -> Row
-symbolRow index sym = Row Nothing $
+symbolRow :: [SectionHeader] -> Int -> Symbol -> Row
+symbolRow sections index sym = Row Nothing $
   [ tshow index,
   symName sym,
   tshow (symType sym),
   tshow (symBind sym)
-  ] <> symbolDefinition sym
+  ] <> symbolDefinition sections sym
 
-symbolDefinition :: Symbol -> [Text]
-symbolDefinition sym
-  | symShndx sym == 0 && T.null (symName sym) = ["", "", ""]
-  | symShndx sym == 0 = ["", "", "import"]
-  | otherwise = [hex (symValue sym), hex (symSize sym), sectionIndexText (symShndx sym)]
+symbolDefinition :: [SectionHeader] -> Symbol -> [Text]
+symbolDefinition sections sym
+  | symShndx sym == SHN_UNDEF && T.null (symName sym) = ["", "", ""]
+  | symShndx sym == SHN_UNDEF = ["", "", "import"]
+  | otherwise = [hex (symValue sym), hex (symSize sym), resolveSymbolSection sections (symShndx sym)]
 
-sectionIndexText :: Word16 -> Text
-sectionIndexText 0xfff1 = "absolute"
-sectionIndexText index = tshow index
+resolveSymbolSection :: [SectionHeader] -> SectionIndex -> Text
+resolveSymbolSection _ SHN_UNDEF="undefined"
+resolveSymbolSection _ SHN_ABS="absolute"
+resolveSymbolSection _ SHN_COMMON="common"
+resolveSymbolSection sections (SHN_INDEX n) = maybe (tshow n) shName (sections !? fromIntegral n)
+resolveSymbolSection _ (SHN_OTHER n) = hex n
 
 dynamicRow :: Int -> DynamicEntry -> Row
-dynamicRow index entry = Row (Just (AtDynEntry index)) [tshow index, tshow (dynTag entry), renderDynamicValue (dynVal entry)]
+dynamicRow index entry = Row { rowLocus = (Just (AtDynEntry index)), rowCells = [tshow index, tshow (dynTag entry),
+ renderDynamicValue (dynVal entry)] }
 
 renderDynamicValue :: DynamicValue -> Text
 renderDynamicValue (DynNumber value)      = hex value

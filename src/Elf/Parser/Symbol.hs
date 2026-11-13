@@ -39,6 +39,14 @@ toSymbolType 3 = STT_SECTION
 toSymbolType 4 = STT_FILE
 toSymbolType n = STT_OTHER n
 
+toSectionIndex :: Word16 -> SectionIndex
+toSectionIndex 0 = SHN_UNDEF
+toSectionIndex 0xfff1 = SHN_ABS
+toSectionIndex 0xfff2 = SHN_COMMON
+toSectionIndex n
+  | n < 0xff00 = SHN_INDEX n
+  | otherwise = SHN_OTHER n
+
 isSymbolTable :: SectionHeader -> Bool
 isSymbolTable sh = shType sh `elem` [SHT_SYMTAB, SHT_DYNSYM]
 
@@ -56,7 +64,7 @@ toSymbol isDynamic strtab tableIdx symIdx raw = case readCString strtab (rawStNa
     symSize      = rawStSize raw,
     symBind      = toSymbolBinding (rawStInfo raw `shiftR` 4),
     symType      = toSymbolType (rawStInfo raw .&. 0xf),
-    symShndx     = rawStShndx raw,
+    symShndx     = toSectionIndex (rawStShndx raw),
     symIsDynamic = isDynamic
     }
 

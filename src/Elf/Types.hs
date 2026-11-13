@@ -1,9 +1,9 @@
 
-module Elf.Types( Addr, Offset, SectionName, Locus (..), ElfType (..), ElfHeader (..)
+module Elf.Types( Addr, Offset, SectionName, Locus (..), ElfType (..), MachineType (..), OSAbiIdentifier (..), ElfHeader (..)
   ,SegmentType (..), SegmentFlags (..)
   ,ProgramHeader (..),SectionType (..), 
   SectionFlags (..), SectionHeader (..), DynamicTag (..), DynamicEntry (..)
-  ,SymbolBinding (..), SymbolType (..), DynamicValue(..),
+  ,SymbolBinding (..), SymbolType (..), SectionIndex (..), DynamicValue(..),
   Symbol (..), OverlayInfo (..), ElfFile (..)) where
 
 import Data.ByteString (ByteString)
@@ -20,9 +20,13 @@ data Locus= AtSegment Int | AtSection Int | AtDynEntry Int
 
 data ElfType = ET_NONE | ET_REL | ET_EXEC | ET_DYN | ET_CORE | ET_OTHER Word16 deriving (Eq, Show)
 
+data MachineType = EM_X86_64 | EM_AARCH64 | EM_RISCV | EM_OTHER Word16 deriving (Eq, Show)
+
+data OSAbiIdentifier = ELFOSABI_SYSV | ELFOSABI_GNU | ELFOSABI_OTHER Word8 deriving (Eq, Show)
+
 data ElfHeader = ElfHeader{ 
   ehType  :: ElfType,
-  ehMachine :: Word16,
+  ehMachine :: MachineType,
   ehVersion :: Word32,
   ehEntry :: Addr,
   ehPhOff :: Offset,
@@ -31,7 +35,7 @@ data ElfHeader = ElfHeader{
   ehPhNum :: Word16,
   ehShNum :: Word16,
   ehShStrNdx :: Word16,
-  ehOsAbi  :: Word8   
+  ehOsAbi  :: OSAbiIdentifier
   }deriving (Eq, Show)
 
 data SegmentType = PT_NULL | PT_LOAD | PT_DYNAMIC | PT_INTERP | PT_NOTE 
@@ -96,13 +100,15 @@ data SymbolBinding = STB_LOCAL | STB_GLOBAL | STB_WEAK | STB_OTHER Word8 derivin
 
 data SymbolType = STT_NOTYPE | STT_OBJECT | STT_FUNC | STT_SECTION | STT_FILE | STT_OTHER Word8 deriving (Eq, Show)
 
+data SectionIndex = SHN_UNDEF | SHN_ABS | SHN_COMMON | SHN_INDEX Word16 | SHN_OTHER Word16 deriving (Eq, Show)
+
 data Symbol = Symbol{ 
   symName :: Text,
   symValue:: Addr,
   symSize :: Word64,
   symBind :: SymbolBinding,
   symType :: SymbolType,
-  symShndx:: Word16,
+  symShndx:: SectionIndex,
   symIsDynamic :: Bool     
   } deriving (Eq, Show)
 

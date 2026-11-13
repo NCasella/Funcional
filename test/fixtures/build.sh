@@ -69,7 +69,7 @@ rc4_seal "fixture-key" $'c2=hxxps://cdn.update-service[.]invalid/gate\nsleep=360
 gcc -o "$out/packed.out" "$here/packed.c"
 objcopy --update-section .sealed="$out/sealed.bin" "$out/packed.out"
 
-# -- SectionHeadersStripped + NoSymbolTable (not yet wired into extractIndicators).
+# -- SectionHeadersStripped + NoSymbolTable
 gcc -o "$out/stripped.out" "$here/stripped.c"
 strip -s "$out/stripped.out"
 objcopy --strip-section-headers "$out/stripped.out"

@@ -5,7 +5,6 @@ import qualified Data.ByteString as BS
 import Data.List (find, findIndex, sort)
 import Data.Maybe (isJust, mapMaybe)
 import qualified Data.Text as T
-import Data.Word (Word8)
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.HUnit (Assertion, assertFailure, testCase, (@?=))
 
@@ -85,14 +84,14 @@ headerTests = testGroup "ELF Header table"
 
   , testCase "falls back to hex for an unknown machine" $
       withFixtureElf $ \elf ->
-        any (T.isInfixOf "0x4242") (headerTexts elf { elfHeader = (elfHeader elf) { ehMachine = 0x4242 } }) @?= True
+        any (T.isInfixOf "0x4242") (headerTexts elf { elfHeader = (elfHeader elf) { ehMachine = EM_OTHER 0x4242 } }) @?= True
 
   , testCase "shows the OS ABI" $
       withFixtureElf $ \elf ->
-        headerTexts (withOsAbi 0 elf) /= headerTexts (withOsAbi 3 elf) @?= True
+        headerTexts (withOsAbi ELFOSABI_SYSV elf) /= headerTexts (withOsAbi ELFOSABI_GNU elf) @?= True
 
   , testCase "falls back to hex for an unknown OS ABI" $
-      withFixtureElf $ \elf -> any (T.isInfixOf "0x61") (headerTexts (withOsAbi 0x61 elf)) @?= True
+      withFixtureElf $ \elf -> any (T.isInfixOf "0x61") (headerTexts (withOsAbi (ELFOSABI_OTHER 0x61) elf)) @?= True
   ]
 
 segmentAndSectionTests :: TestTree
@@ -152,7 +151,7 @@ rowContent = T.unwords . rowCells
 headerTexts :: ElfFile -> [T.Text]
 headerTexts = map rowContent . tableRows . tableNamed "ELF Header"
 
-withOsAbi :: Word8 -> ElfFile -> ElfFile
+withOsAbi :: OSAbiIdentifier -> ElfFile -> ElfFile
 withOsAbi abi elf = elf { elfHeader = (elfHeader elf) { ehOsAbi = abi } }
 
 withInterp :: BS.ByteString -> ElfFile -> ElfFile
@@ -186,7 +185,7 @@ probeSection = SectionHeader
 probeSymbol :: Symbol
 probeSymbol = Symbol
   { symName = "probe", symValue = 0x4d2c1, symSize = 0x5e7, symBind = STB_GLOBAL, symType = STT_OBJECT
-  , symShndx = 3, symIsDynamic = False }
+  , symShndx = SHN_INDEX 3, symIsDynamic = False }
 
 renderTablesTests :: TestTree
 renderTablesTests = testGroup "renderTables"

@@ -248,7 +248,7 @@ section name contents = SectionHeader
 headerWithEntry :: Addr -> ElfHeader
 headerWithEntry entry = ElfHeader
   { ehType     = ET_DYN
-  , ehMachine  = 0x3e
+  , ehMachine  = EM_X86_64
   , ehVersion  = 1
   , ehEntry    = entry
   , ehPhOff    = 64
@@ -257,7 +257,7 @@ headerWithEntry entry = ElfHeader
   , ehPhNum    = 0
   , ehShNum    = 0
   , ehShStrNdx = 0
-  , ehOsAbi    = 0
+  , ehOsAbi    = ELFOSABI_SYSV
   }
 
 readOnly, readExec, readWrite, readWriteExec :: SegmentFlags

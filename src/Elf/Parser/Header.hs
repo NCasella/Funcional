@@ -60,6 +60,17 @@ toElfType 3 = ET_DYN
 toElfType 4 = ET_CORE
 toElfType n = ET_OTHER n
 
+toMachineType :: Word16 -> MachineType
+toMachineType 0x3e = EM_X86_64
+toMachineType 0xb7 = EM_AARCH64
+toMachineType 0xf3 = EM_RISCV
+toMachineType n = EM_OTHER n
+
+toOSAbiIdentifier :: Word8 -> OSAbiIdentifier
+toOSAbiIdentifier 0 = ELFOSABI_SYSV
+toOSAbiIdentifier 3 = ELFOSABI_GNU
+toOSAbiIdentifier n = ELFOSABI_OTHER n
+
 toElfHeader :: RawHeader -> Either ParserErr ElfHeader
 toElfHeader raw
   | rawMagic raw /= elfMagic = Left BadMagic
@@ -67,7 +78,7 @@ toElfHeader raw
   | rawData raw /= 1 = Left (UnsupportedData (rawData raw))
   | otherwise = Right ElfHeader{ 
     ehType = toElfType (rawType raw),
-    ehMachine = rawMachine raw,
+    ehMachine = toMachineType (rawMachine raw),
     ehVersion = rawVersion raw,
     ehEntry = rawEntry raw,
     ehPhOff = rawPhOff raw,
@@ -76,7 +87,7 @@ toElfHeader raw
     ehPhNum = rawPhNum raw,
     ehShNum = rawShNum raw,
     ehShStrNdx = rawShStrNdx raw,
-    ehOsAbi = rawOsAbi raw
+    ehOsAbi = toOSAbiIdentifier (rawOsAbi raw)
     }
 
 parseHeader :: BS.ByteString -> Either ParserErr ElfHeader

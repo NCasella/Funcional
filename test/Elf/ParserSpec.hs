@@ -337,7 +337,7 @@ symbolTests = testGroup "parseSymbols"
           , symSize      = 0
           , symBind      = STB_GLOBAL
           , symType      = STT_FUNC
-          , symShndx     = 0
+          , symShndx     = SHN_UNDEF
           , symIsDynamic = True
           }
 
@@ -346,7 +346,7 @@ symbolTests = testGroup "parseSymbols"
         case (find ((== "main") . symName) (filter (not . symIsDynamic) (symbols elf)), sectionIndexed ".text" elf) of
           (Just mainSym, Just (textIndex, text)) -> do
             (symBind mainSym, symType mainSym) @?= (STB_GLOBAL, STT_FUNC)
-            fromIntegral (symShndx mainSym) @?= textIndex
+            symShndx mainSym @?= SHN_INDEX (fromIntegral textIndex)
             (shAddr text <= symValue mainSym && symValue mainSym < shAddr text + shSize text) @?= True
             (symSize mainSym > 0) @?= True
           other -> assertFailure ("expected main and .text, got " <> show other)
@@ -365,7 +365,7 @@ symbolTests = testGroup "parseSymbols"
           , symSize      = 8
           , symBind      = STB_WEAK
           , symType      = STT_OBJECT
-          , symShndx     = 3
+          , symShndx     = SHN_INDEX 3
           , symIsDynamic = False
           }]
 
@@ -546,7 +546,7 @@ nullSymbol isDynamic = Symbol
   , symSize      = 0
   , symBind      = STB_LOCAL
   , symType      = STT_NOTYPE
-  , symShndx     = 0
+  , symShndx     = SHN_UNDEF
   , symIsDynamic = isDynamic
   }
 
@@ -596,7 +596,7 @@ defaultProgramHeader = ProgramHeader
 defaultHeader :: ElfHeader
 defaultHeader = ElfHeader
   { ehType = ET_EXEC
-  , ehMachine = 0
+  , ehMachine = EM_OTHER 0
   , ehVersion = 1
   , ehEntry = 0
   , ehPhOff = 0
@@ -605,7 +605,7 @@ defaultHeader = ElfHeader
   , ehPhNum = 0
   , ehShNum = 0
   , ehShStrNdx = 0
-  , ehOsAbi = 0
+  , ehOsAbi = ELFOSABI_SYSV
   }
 
 outOfBoundsSegment :: BS.ByteString
