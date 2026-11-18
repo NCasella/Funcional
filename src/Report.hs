@@ -1,6 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Report (renderReport, annotationsAt) where
+module Report (renderReport) where
 
 import Data.Text (Text)
 import qualified Data.Text as T

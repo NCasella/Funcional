@@ -13,10 +13,10 @@ import Elf.Types
 import Fixtures (craftedFixtures, withFixtureElf)
 import Indicators.Static (extractIndicators)
 import Indicators.Types
-import Report (annotationsAt, renderReport)
+import Report (renderReport)
 
 tests :: TestTree
-tests = testGroup "Report" [ annotationsAtTests, renderReportTests, fixtureCorpusTests ]
+tests = testGroup "Report" [ renderReportTests, fixtureCorpusTests ]
 
 fixtureCorpusTests :: TestTree
 fixtureCorpusTests = testGroup "renderReport over the crafted fixture corpus" (map checkEveryLocusAnnotated craftedFixtures)
@@ -28,31 +28,6 @@ checkEveryLocusAnnotated name = testCase (name <> " annotates exactly one existi
         loci = nub [ locus | Indicator locus _ <- indicators ]
     in (filter (isNothing . (`rowAt` elf)) loci, length (changedLines (plainDump elf) (renderReport elf indicators)))
          @?= ([], length loci)
-
-annotationsAtTests :: TestTree
-annotationsAtTests = testGroup "annotationsAt"
-  [ testCase "gives one annotation for an indicator at the asked locus" $
-      length (annotationsAt [writableExecutableAt 1] (AtSegment 1)) @?= 1
-
-  , testCase "gives no annotation for a locus no indicator names" $
-      length (annotationsAt [writableExecutableAt 1] (AtSegment 0)) @?= 0
-
-  , testCase "gives one annotation per indicator sharing a locus" $
-      length (annotationsAt [entryOutsideExec, entryOutsideExec] AtHeader) @?= 2
-
-  , testCase "distinguishes different indicator kinds" $
-      annotationsAt [Indicator AtHeader (SegmentWX (SegmentInfo 0x2000 0x500))] AtHeader
-        /= annotationsAt [entryOutsideExec] AtHeader
-        @?= True
-
-  , testCase "never gives an empty annotation" $
-      any T.null (annotationsAt [writableExecutableAt 0, Indicator (AtSegment 0) (EntryNotInExecLoad 0x10)] (AtSegment 0))
-        @?= False
-
-  , testCase "describes an overlay without reproducing its bytes" $
-      map ((< payloadSize) . T.length) (annotationsAt [Indicator AtOverlay (Overlay largePayload)] AtOverlay)
-        @?= [True]
-  ]
 
 payloadSize :: Int
 payloadSize = 4096
@@ -75,6 +50,22 @@ renderReportTests = testGroup "renderReport"
         fmap (\row -> all (\line -> all (`T.isInfixOf` line) (rowCells row)) (changedLines (plainDump elf) (renderReport elf [writableExecutableAt 3])))
           (rowAt (AtSegment 3) elf)
           @?= Just True
+
+  , testCase "folds every indicator sharing a locus into that one row" $
+      withFixtureElf "baseline" $ \elf ->
+        let twice = renderReport elf [entryOutsideExec, entryOutsideExec]
+        in (length (changedLines (plainDump elf) twice), twice /= renderReport elf [entryOutsideExec]) @?= (1, True)
+
+  , testCase "distinguishes different indicator kinds at one locus" $
+      withFixtureElf "baseline" $ \elf ->
+        renderReport elf [Indicator AtHeader (SegmentWX (SegmentInfo 0x2000 0x500))] /= renderReport elf [entryOutsideExec]
+          @?= True
+
+  , testCase "describes an overlay without reproducing its bytes" $
+      withFixtureElf "dropper" $ \elf ->
+        map ((< payloadSize) . T.length)
+          (changedLines (plainDump elf) (renderReport elf [Indicator AtOverlay (Overlay largePayload)]))
+          @?= [True]
   ]
 
 writableExecutableAt :: Int -> Indicator

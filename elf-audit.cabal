@@ -51,6 +51,13 @@ test-suite elf-audit-test
   other-modules:
       Fixtures
     , Elf.ParserSpec
+    , Elf.Parser.SpecSupport
+    , Elf.Parser.HeaderSpec
+    , Elf.Parser.ProgramHeaderSpec
+    , Elf.Parser.SectionHeaderSpec
+    , Elf.Parser.DynamicSpec
+    , Elf.Parser.SymbolSpec
+    , Elf.Parser.OverlaySpec
     , Elf.DumpSpec
     , Indicators.StaticSpec
     , ReportSpec

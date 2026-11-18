@@ -1,6 +1,4 @@
-module Indicators.Static (extractIndicators, extractSegmentWXIndicators,
-  extractEntryNotInExecLoadIndicators, extractSectionEntropyIndicators, measureShannonEntropy,
-  entropySizeFloor, extractOverlayIndicators, extractRunPathIndicators) where
+module Indicators.Static (extractIndicators) where
 
 import qualified Data.ByteString as BS
 
